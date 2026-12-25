@@ -2,7 +2,6 @@ import asyncio
 import importlib
 
 from pyrogram import idle
-from pytgcalls.exceptions import NoActiveGroupCall
 
 import config
 from config import BANNED_USERS
@@ -39,19 +38,8 @@ async def init():
     LOGGER("Oneforall.plugins").info("Successfully Imported Modules...")
     await userbot.start()
     await Hotty.start()
-    try:
-        await Hotty.stream_call("https://graph.org/file/e999c40cb700e7c684b75.mp4")
-    except NoActiveGroupCall:
-        LOGGER("Oneforall").error(
-            "Please turn on the videochat of your log group\channel.\n\nStopping Bot..."
-        )
-        exit()
-    except:
-        pass
     await Hotty.decorators()
-    LOGGER("Oneforall ").info(
-        "ᴅʀᴏᴘ ʏᴏᴜʀ ɢɪʀʟꜰʀɪᴇɴᴅ'ꜱ ɴᴜᴍʙᴇʀ ᴀᴛ  ᴊᴏɪɴ https://t.me/PiratesMainchat ꜰᴏʀ ᴀɴʏ ɪꜱꜱᴜᴇꜱ"
-    )
+    LOGGER("Oneforall").info("Bot startup completed.")
     await idle()
     await app.stop()
     await userbot.stop()
