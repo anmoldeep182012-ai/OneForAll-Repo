@@ -15,6 +15,8 @@ _async_client = AsyncIOMotorClient(config.MONGO_DB_URI)
 _sync_client = MongoClient(config.MONGO_DB_URI)
 
 mongodb = _async_client.Oneforall
+db = mongodb
+rules_collection = db["rules"]
 pymongodb = _sync_client.Oneforall
 
 LOGGER(__name__).info("MongoDB clients initialized from configured URI.")

@@ -126,3 +126,6 @@ if SUPPORT_CHAT:
         raise SystemExit(
             "[ERROR] - Your SUPPORT_CHAT url is wrong. Please ensure that it starts with https://"
         )
+
+GOOGLE_SEARCH_API_KEY = getenv("GOOGLE_SEARCH_API_KEY", "")
+GOOGLE_SEARCH_ENGINE_ID = getenv("GOOGLE_SEARCH_ENGINE_ID", "")

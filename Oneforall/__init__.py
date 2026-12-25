@@ -5,6 +5,7 @@ from Oneforall.core.dir import dirr
 from Oneforall.core.git import git
 from Oneforall.core.userbot import Userbot
 from Oneforall.misc import dbb, heroku
+from Oneforall.core.mongo import db, rules_collection
 
 
 from .logging import LOGGER
