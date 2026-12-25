@@ -1,5 +1,5 @@
 telethon==1.33.1
-aiofiles
+aiofiles==24.1.0
 apscheduler
 aiohttp==3.9.3
 gTTS
@@ -25,7 +25,7 @@ tgcrypto
 telegraph==2.2.0
 yt-dlp
 lexica-api==1.4.7
-httpx==0.25.2
+httpx==0.28.1
 lyricsgenius
 spotipy
 SafoneAPI
@@ -40,4 +40,4 @@ git+https://github.com/AsmSafone/SafoneAPI
 bing_image_downloader
 
 six>=1.16.0
-gpytranslate==2.1.0
+gpytranslate==2.0.0
