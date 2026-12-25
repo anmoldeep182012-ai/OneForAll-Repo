@@ -3,7 +3,6 @@ import os
 import random
 import re
 from typing import Union
-import requests
 import httpx
 import yt_dlp
 from pyrogram.enums import MessageEntityType
@@ -16,25 +15,17 @@ from Oneforall.utils.formatters import time_to_seconds
 
 
 def cookies():
-    url = "https://v0-mongo-db-api-setup.vercel.app/api/cookies.txt"
-    filename = "cookies.txt"
-
-    # Agar file already exist karti hai to usse delete karo
-    if os.path.exists(filename):
-        os.remove(filename)
-
-    # File ko URL se download karo
-    response = requests.get(url)
-    if response.status_code == 200:
-        with open(filename, "w", encoding="utf-8") as f:
-            f.write(response.text)
+    """Return an explicitly configured local yt-dlp cookie file, if present."""
+    filename = os.getenv("YOUTUBE_COOKIES_FILE")
+    if filename and os.path.isfile(filename):
         return filename
-    else:
-        raise Exception("Failed to fetch cookies from URL")
+    return None
 
-async def shell_cmd(cmd):
-    proc = await asyncio.create_subprocess_shell(
-        cmd,
+
+async def shell_cmd(*args):
+    """Run a command without a shell so media URLs cannot inject shell syntax."""
+    proc = await asyncio.create_subprocess_exec(
+        *(str(arg) for arg in args),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -71,8 +62,7 @@ async def api_download(vidid, video=False):
         response.raise_for_status()
         results = response.json()["url"]
 
-    cmd = f"yt-dlp '{results}' -o '{path}'"
-    await shell_cmd(cmd)
+    await shell_cmd("yt-dlp", results, "-o", path)
     if os.path.isfile(path):
         return path
     else:
@@ -171,10 +161,11 @@ class YouTubeAPI:
             link = self.base + link
         if "&" in link:
             link = link.split("&")[0]
+        cookie_file = cookies()
+        cookie_args = ["--cookies", cookie_file] if cookie_file else []
         proc = await asyncio.create_subprocess_exec(
             "yt-dlp",
-            "--cookies",
-            cookies(),
+            *cookie_args,
             "-g",
             "-f",
             "best[height<=?720][width<=?1280]",
@@ -193,8 +184,15 @@ class YouTubeAPI:
             link = self.listbase + link
         if "&" in link:
             link = link.split("&")[0]
+        try:
+            limit = max(1, min(int(limit), 500))
+        except (TypeError, ValueError):
+            raise ValueError("Playlist limit must be an integer.")
+        cookie_file = cookies()
+        cookie_args = ["--cookies", cookie_file] if cookie_file else []
         playlist = await shell_cmd(
-            f"yt-dlp -i --get-id --flat-playlist --playlist-end {limit} --skip-download --cookies {cookies()} {link}"
+            "yt-dlp", "-i", "--get-id", "--flat-playlist",
+            "--playlist-end", str(limit), "--skip-download", *cookie_args, link
         )
         try:
             result = playlist.split("\n")
