@@ -5,6 +5,7 @@ import socket
 import subprocess
 import sys
 import re
+from pathlib import Path
 from datetime import datetime
 
 import urllib3
@@ -61,6 +62,8 @@ async def update_(client, message, _):
         return await response.edit(_["server_4"])
     except InvalidGitRepositoryError:
         return await response.edit(_["server_5"])
+    if not Path(".git").is_dir():
+        return await response.edit("This container has no Git checkout. Update by rebuilding and redeploying the Docker image.")
     if not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", str(config.UPSTREAM_BRANCH)) or ".." in str(config.UPSTREAM_BRANCH):
         return await response.edit("Invalid configured update branch.")
     subprocess.run(["git", "fetch", "origin", config.UPSTREAM_BRANCH], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
