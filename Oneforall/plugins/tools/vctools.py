@@ -47,56 +47,49 @@ async def brah3(app: app, message: Message):
         print(f"Error: {e}")
 
 
-import aiohttp
-from pyrogram import filters
-
-from config import GOOGLE_SEARCH_API_KEY, GOOGLE_SEARCH_ENGINE_ID
-from Oneforall import app
-from Oneforall.utils.safe_math import safe_calculate
+####
 
 
-@app.on_message(filters.command("math", prefixes=["/"]))
-async def calculate_math(client, message):
-    expression = message.text.split(None, 1)[1] if len(message.command) > 1 else ""
+@app.on_message(filters.command("math", prefixes="/"))
+def calculate_math(client, message):
+    expression = message.text.split("/math ", 1)[1]
     try:
-        result = safe_calculate(expression)
-        response = f"Result: {result}"
-    except (ValueError, SyntaxError, ArithmeticError, OverflowError):
-        response = "Invalid expression"
-    await message.reply_text(response)
+        result = eval(expression)
+        response = f"ᴛʜᴇ ʀᴇsᴜʟᴛ ɪs : {result}"
+    except:
+        response = "ɪɴᴠᴀʟɪᴅ ᴇxᴘʀᴇssɪᴏɴ"
+    message.reply(response)
 
 
-@app.on_message(filters.command("spg", prefixes=["/", "!", "."]))
-async def search(client, message):
-    if len(message.command) < 2:
-        return await message.reply_text("Usage: /spg search terms")
-    if not GOOGLE_SEARCH_API_KEY or not GOOGLE_SEARCH_ENGINE_ID:
-        return await message.reply_text("Google search is not configured on this bot.")
+@app.on_message(filters.command(["spg"], ["/", "!", "."]))
+async def search(event):
+    msg = await event.respond("Searching...")
+    async with aiohttp.ClientSession() as session:
+        start = 1
+        async with session.get(
+            f"https://content-customsearch.googleapis.com/customsearch/v1?cx=ec8db9e1f9e41e65e&q={event.text.split()[1]}&key=AIzaSyAa8yy0GdcGPHdtD083HiGGx_S0vMPScDM&start={start}",
+            headers={"x-referer": "https://explorer.apis.google.com"},
+        ) as r:
+            response = await r.json()
+            result = ""
 
-    status = await message.reply_text("Searching...")
-    params = {
-        "key": GOOGLE_SEARCH_API_KEY,
-        "cx": GOOGLE_SEARCH_ENGINE_ID,
-        "q": " ".join(message.command[1:]),
-        "start": 1,
-    }
-    try:
-        timeout = aiohttp.ClientTimeout(total=12)
-        async with aiohttp.ClientSession(timeout=timeout) as session:
-            async with session.get(
-                "https://www.googleapis.com/customsearch/v1", params=params
-            ) as response:
-                response.raise_for_status()
-                payload = await response.json()
-        items = payload.get("items", [])
-        if not items:
-            return await status.edit_text("No results found.")
-        lines = []
-        for item in items[:8]:
-            title = item.get("title", "Untitled")
-            link = item.get("link", "")
-            if link.startswith(("https://", "http://")):
-                lines.append(f"• [{title}]({link})")
-        await status.edit_text("\n".join(lines) or "No usable results found.", disable_web_page_preview=True)
-    except (aiohttp.ClientError, ValueError):
-        await status.edit_text("Search request failed. Check the Google Search API configuration.")
+            if not response.get("items"):
+                return await msg.edit("No results found!")
+            for item in response["items"]:
+                title = item["title"]
+                link = item["link"]
+                if "/s" in item["link"]:
+                    link = item["link"].replace("/s", "")
+                elif re.search(r"\/\d", item["link"]):
+                    link = re.sub(r"\/\d", "", item["link"])
+                if "?" in link:
+                    link = link.split("?")[0]
+                if link in result:
+                    # remove duplicates
+                    continue
+                result += f"{title}\n{link}\n\n"
+            prev_and_next_btns = [
+                Button.inline("▶️Next▶️", data=f"next {start+10} {event.text.split()[1]}")
+            ]
+            await msg.edit(result, link_preview=False, buttons=prev_and_next_btns)
+            await session.close()

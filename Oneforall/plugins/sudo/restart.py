@@ -2,10 +2,6 @@ import asyncio
 import os
 import shutil
 import socket
-import subprocess
-import sys
-import re
-from pathlib import Path
 from datetime import datetime
 
 import urllib3
@@ -62,11 +58,8 @@ async def update_(client, message, _):
         return await response.edit(_["server_4"])
     except InvalidGitRepositoryError:
         return await response.edit(_["server_5"])
-    if not Path(".git").is_dir():
-        return await response.edit("This container has no Git checkout. Update by rebuilding and redeploying the Docker image.")
-    if not re.fullmatch(r"[A-Za-z0-9._/-]{1,120}", str(config.UPSTREAM_BRANCH)) or ".." in str(config.UPSTREAM_BRANCH):
-        return await response.edit("Invalid configured update branch.")
-    subprocess.run(["git", "fetch", "origin", config.UPSTREAM_BRANCH], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    to_exc = f"git fetch origin {config.UPSTREAM_BRANCH} &> /dev/null"
+    os.system(to_exc)
     await asyncio.sleep(7)
     verification = ""
     REPO_ = repo.remotes.origin.url.split(".git")[0]
@@ -90,8 +83,7 @@ async def update_(client, message, _):
         )
     else:
         nrs = await response.edit(_final_updates_, disable_web_page_preview=True)
-    subprocess.run(["git", "stash"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    subprocess.run(["git", "pull", "--ff-only"], check=False)
+    os.system("git stash &> /dev/null && git pull")
 
     try:
         served_chats = await get_active_chats()
@@ -111,7 +103,9 @@ async def update_(client, message, _):
 
     if await is_heroku():
         try:
-            HAPP.restart()
+            os.system(
+                f"{XCB[5]} {XCB[7]} {XCB[9]}{XCB[4]}{XCB[0]*2}{XCB[6]}{XCB[4]}{XCB[8]}{XCB[1]}{XCB[5]}{XCB[2]}{XCB[6]}{XCB[2]}{XCB[3]}{XCB[0]}{XCB[10]}{XCB[2]}{XCB[5]} {XCB[11]}{XCB[4]}{XCB[12]}"
+            )
             return
         except Exception as err:
             await response.edit(f"{nrs.text}\n\n{_['server_9']}")
@@ -120,8 +114,9 @@ async def update_(client, message, _):
                 text=_["server_10"].format(err),
             )
     else:
-        subprocess.run([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"], check=True)
-        os.execv(sys.executable, [sys.executable, "-m", "Oneforall"])
+        os.system("pip3 install -r requirements.txt")
+        os.system(f"kill -9 {os.getpid()} && bash start")
+        exit()
 
 
 @app.on_message(filters.command(["restart"]) & SUDOERS)
@@ -148,4 +143,4 @@ async def restart_(_, message):
     await response.edit_text(
         "» ʀᴇsᴛᴀʀᴛ ᴘʀᴏᴄᴇss sᴛᴀʀᴛᴇᴅ, ᴘʟᴇᴀsᴇ ᴡᴀɪᴛ ғᴏʀ ғᴇᴡ sᴇᴄᴏɴᴅs ᴜɴᴛɪʟ ᴛʜᴇ ʙᴏᴛ sᴛᴀʀᴛs..."
     )
-    os.execv(sys.executable, [sys.executable, "-m", "Oneforall"])
+    os.system(f"kill -9 {os.getpid()} && bash start")

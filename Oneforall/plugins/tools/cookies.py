@@ -1,34 +1,29 @@
-from pathlib import Path
-
-from pyrogram import filters
-
-from config import OWNER_ID
+import os
+from pyrogram import Client, filters
 from Oneforall import app as bot
 
-COOKIE_DIR = Path("cookies")
-COOKIE_DIR.mkdir(parents=True, exist_ok=True)
-MAX_COOKIE_FILE_SIZE = 1024 * 1024
+# 🔹 Folder ensure
+COOKIE_DIR = "cookies"
+os.makedirs(COOKIE_DIR, exist_ok=True)
 
+# 🔹 Function to delete old cookies and keep only the latest
+def clean_cookies(latest_file):
+    for file in os.listdir(COOKIE_DIR):
+        file_path = os.path.join(COOKIE_DIR, file)
+        if file_path != latest_file and file.endswith(".txt"):
+            os.remove(file_path)
 
-def clean_cookies(latest_file: Path) -> None:
-    for candidate in COOKIE_DIR.glob("*.txt"):
-        if candidate != latest_file:
-            candidate.unlink(missing_ok=True)
-
-
-@bot.on_message(filters.command("coupdate") & filters.private & filters.user(OWNER_ID))
+# 🔹 Upload command
+@bot.on_message(filters.command("coupdate") & filters.private)
 async def upload_cookie(client, message):
-    document = message.reply_to_message.document if message.reply_to_message else None
-    if not document or not (document.file_name or "").lower().endswith(".txt"):
-        return await message.reply("Reply to a .txt cookie file with /coupdate.")
-    if not document.file_size or document.file_size > MAX_COOKIE_FILE_SIZE:
-        return await message.reply("Cookie file must be between 1 byte and 1 MB.")
+    if not message.reply_to_message or not message.reply_to_message.document:
+        await message.reply("❌ Please reply to a TXT file with `/coupload`.")
+        return
 
-    file_path = COOKIE_DIR / "cookie.txt"
-    await message.reply_to_message.download(file_name=str(file_path))
+    file_path = os.path.join(COOKIE_DIR, "cookie.txt")
+    await message.reply_to_message.download(file_path)
+
+    # Delete old cookies and keep only the latest
     clean_cookies(file_path)
-    try:
-        file_path.chmod(0o600)
-    except OSError:
-        pass
-    await message.reply("Cookie file updated securely.")
+
+    await message.reply(f"✅ Cookie uploaded successfully!\n🔹 File saved: `{file_path}`")
